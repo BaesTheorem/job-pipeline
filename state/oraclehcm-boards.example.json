@@ -1,0 +1,22 @@
+{
+ "exampleco": {
+  "host": "abcd.fa.us2.oraclecloud.com",
+  "site": "CX_1",
+  "filters": {
+   "latitude": "39.7",
+   "longitude": "-105.0",
+   "radius": "25",
+   "radiusUnit": "MI"
+  },
+  "url": "https://careers.example.com/en/sites/jobsearch/jobs?latitude=39.7&longitude=-105.0&radius=25&radiusUnit=MI",
+  "why": "warm referral: a friend works there",
+  "warm": true,
+  "added": "2031-01-05",
+  "keep": [
+   "support engineer"
+  ],
+  "undrop": [
+   "exampleco"
+  ]
+ }
+}

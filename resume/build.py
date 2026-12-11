@@ -45,6 +45,10 @@ TAILORING SCHEMA (all keys optional):
     "leadership_include": ["volunteer_org"], # switch on an optional canonical entry
     "leadership": [                          # replace the Leadership and Community entries
         {"title": "Role | Org | Dates", "bullets": ["..."]}
+    ],
+    "projects_exclude": ["project1"],        # drop canonical Projects entries by id
+    "projects": [                            # replace the Projects entries
+        {"title": "Project | Context | Dates", "bullets": ["..."]}
     ]
   }
 Never add a skill/tool/cert the canonical data does not support. Surgical only.
@@ -58,6 +62,10 @@ for example). Nothing here is invented; the entry already exists.
 where community/nonprofit work carries the application instead of sitting at the bottom
 as garnish (a nonprofit, policy or research lane). Entries must be truthful and already
 documented in your data or fact bank; this hook reorders and surfaces, it does not invent.
+
+"projects" holds personal technical work (apps, security research, agent tooling) that
+belongs next to the jobs rather than under community work. "projects_exclude" drops an
+entry by id when a JD gives it no weight and the page budget needs the lines back.
 
 title_suffix is for TRUTHFUL context only, never for retitling. Its one sanctioned
 use is noting why a role ended, and only on applications with no cover letter field
@@ -170,6 +178,15 @@ def build_resume_html(data, tailor):
         if job.get("note"):
             parts.append(f'<div class="role-note">{esc(job["note"])}</div>')
         parts.append(_ul(bullets))
+
+    projects = tailor.get("projects") or [
+        pr for pr in data.get("projects", [])
+        if pr.get("id") not in set(tailor.get("projects_exclude", []))]
+    if projects:
+        parts.append("<h2>Projects</h2>")
+        for pr in projects:
+            parts.append(f'<div class="role">{esc(pr["title"])}</div>')
+            parts.append(_ul(pr["bullets"]))
 
     parts.append("<h2>Education and Certifications</h2>")
     if data.get("education_inprogress"):

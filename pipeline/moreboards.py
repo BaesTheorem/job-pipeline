@@ -61,6 +61,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jobprofile as P
 from comp_floors import comp_floor, onsite_floor  # noqa: E402
+from sector import tag as sector_tag  # noqa: E402
 
 STATE = P.state_dir() / "moreboards-seen.json"
 SEEN_TTL_DAYS = 60
@@ -109,7 +110,11 @@ def http(url: str, body: dict | None = None, headers: dict | None = None) -> str
     global _session
     if _session is None:
         from curl_cffi import requests as cr
-        _session = cr.Session(impersonate="chrome")
+        import certifi
+        # verify= names the certifi bundle. Without it curl_cffi takes the CA path of the
+        # Python build, and a uv-managed Python on macOS points at /etc/ssl/cert.pem,
+        # which lacks roots that live ATS hosts use (found 2026-12-11).
+        _session = cr.Session(impersonate="chrome", verify=certifi.where())
     h = {"User-Agent": UA, "Accept": "application/json, text/html;q=0.9", **(headers or {})}
     for attempt in range(3):
         if body is None:
@@ -362,7 +367,9 @@ def oracle_hcm(name):
 def higheredjobs(q, days):
     out = []
     words = [w.lower() for w in q.split()]
-    for cat in (163, 175):
+    # Category ids from the site's RSS page; the default pair is IT support and
+    # network/system administration. Profile: lanes.moreboards.higheredjobs_categories.
+    for cat in P.get("lanes.moreboards.higheredjobs_categories", [163, 175]):
         xml = http(f"https://www.higheredjobs.com/rss/categoryFeed.cfm?catID={cat}",
                    headers={"Accept": "application/rss+xml, text/xml"})
         for item in re.findall(r"<item>(.*?)</item>", xml, re.S):
@@ -627,7 +634,8 @@ def main() -> None:
             comp = (f"${int(j['lo'] or 0):,}-${int(j['hi'] or 0):,}"
                     if j["lo"] or j["hi"] else "unlisted")
             extra = f" | {j['extra']}" if j["extra"] else ""
-            print(f"  [{j['src']}] {j['title']} @ {j['company']} | {j['where']} | {comp} | "
+            print(f"  [{j['src']}] {j['title']} @ {j['company']}{sector_tag(j['company'])} | "
+                  f"{j['where']} | {comp} | "
                   f"{j['posted'] or '?'}{extra}  {why}")
             print(f"    {j['url']}")
         print()

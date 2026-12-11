@@ -46,12 +46,14 @@ End the letter with your name only. The letterhead already has your contact line
   "skills_append": { "Security": "Additional focus on <truthful ATS keywords>." },
   "experience_bullets": { "job1": ["reordered or reworded bullet", "..."] },
   "title_suffix": { "job1": " (contract ended)" },
-  "leadership_include": ["volunteer_org"]
+  "leadership_include": ["volunteer_org"],
+  "projects_exclude": ["project1"]
 }
 ```
 
 - Job ids are the `id` fields in `data/resume_data.json`.
 - `leadership_include` shows an entry marked `"optional": true`. It adds nothing new.
+- `projects` entries in your data (personal apps, research, tools you built) print in a Projects section between Experience and Education. `projects_exclude` drops one by id when a JD gives it no weight and the page needs the lines. `projects` in a tailoring file replaces the list.
 - `title_suffix` is for true context only, for example why a role ended, and only when the form has no cover-letter field.
 - Do not add a skill, tool or certification that your data does not support. Do not change titles, dates or employers.
 

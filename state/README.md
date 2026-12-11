@@ -31,7 +31,25 @@ URL implied. Schema, one entry per board keyed `"<tenant>/<site>"`:
 employer boards, which is why it is not tracked. Schema:
 `{"<ats>:<board>": {"why": "reason"}}`. Missing file = aggregators only.
 
-The two `*.example.json` files here are tracked, with fake entries, to show the
+`boards.json` is the hand-pinned list of `boards.py` (employers on UKG UltiPro, iCIMS, ADP,
+Paycor, UKG Ready, SuccessFactors, Paylocity and viRecruit, plus `page` and `manual`
+entries). It does not rebuild itself. `boards-seen.json` and `boards-pages.json` do.
+
+`oraclehcm-boards.json` is the pinned list of `oraclehcm.py`. Re-pin after a fresh clone with
+`python3 pipeline/oraclehcm.py --add "<careers URL with its filters>" --why "reason"`.
+`oraclehcm-snapshot.json` rebuilds itself; the first run is a baseline.
+
+`near-miss-ledger.jsonl` is NOT rebuildable. `listings.py` moves each near-miss note into it
+(one JSON object per note, with the full note text) and deletes the note. Dedup, the
+watchlists and the funnel read it. Back it up with your listing notes.
+`python3 pipeline/listings.py restore "<name>"` turns a row back into a note.
+
+`nearby/` holds the nearby-jobs runs (`<date>/`), the ZIP polygons (`geo/`), and two optional
+hand-kept tables, `sites.json` and `boards.json` (shapes: `nearby-sites.example.json` and
+`nearby-boards.example.json` in this folder). The distances in a run show where the home
+point is, so treat the folder as private.
+
+The `*.example.json` files here are tracked, with fake entries, to show the
 shapes. Copy one without the `.example` infix to start a real list.
 
 `regional/kcmo.py` keeps `kcmo-snapshot.json` here (city posting ids with first and last

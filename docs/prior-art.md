@@ -24,12 +24,12 @@ Before this repo was published (2026-10-23), we searched GitHub for other Claude
 | A fact check on generated documents, in code | career-ops `verify-cv-facts`, Seekter `claims.mjs`, OfferOS quote checks | **Taken**: `resume/factcheck.py`, connected to the builder. |
 | Per-source yield, and promotion or demotion of sources | idotsuk source registry, Seekter `stats --by` | **Taken**: `pipeline/runlog.py` and `runlog.py yield`. |
 | freehire.me: a free API over many ATSes, with parsed requirements and ghost-posting signals | Seekter source notes | **Taken**: `pipeline/freehire.py`. |
-| Many more ATS providers (iCIMS, Taleo, UKG, SuccessFactors, ADP, Paycom, BambooHR, Dayforce, Oracle HCM, Phenom, Eightfold, NEOGOV) | career-ops `providers/` | Not yet. freehire.me covers part of it. The career-ops providers are MIT and in Node; a port is the next step for wide ATS coverage. |
+| Many more ATS providers (iCIMS, Taleo, UKG, SuccessFactors, ADP, Paycom, BambooHR, Dayforce, Oracle HCM, Phenom, Eightfold, NEOGOV) | career-ops `providers/` | Partial (2026-12): `pipeline/boards.py` reads pinned boards on UKG UltiPro, iCIMS, ADP, Paycor, UKG Ready, SuccessFactors, Paylocity and viRecruit, and `pipeline/oraclehcm.py` reads Oracle Recruiting Cloud. These were written here from each system's own data path. Taleo, Paycom, BambooHR, Dayforce, Phenom, Eightfold and NEOGOV are not covered; the career-ops providers (MIT, Node) are the reference for them. |
 | Tenant lists: which employers use which ATS | openroles `data/tenants/`, Riley-Dorrington company lists | Not yet. Useful to resolve a warm-connection employer to its board. |
 | Resolve a company list to scannable ATS boards with no tokens | career-ops `discover-ats.mjs` | Not yet. Here, the watchlists build themselves from notes. |
 | Recently funded companies as a discovery lane | career-ops `company-funded.mjs` (TechCrunch, PR Newswire and HN feeds) | Not yet. |
 | Calibrate scores against outcomes, continuously | career-ops `calibrate.mjs` | Partial: the 0.65 line was calibrated one time on 30 applications. A continuous check needs more outcomes than one search produces. |
-| A golden set to test whether a cheaper model gives the same verdicts | career-ops `eval-golden.mjs` | Not yet. |
+| A golden set to test whether a cheaper model gives the same verdicts | career-ops `eval-golden.mjs` | Partial (2026-12): `nearby_fit.py calibrate` scores your hand-checked notes with a small and a large model, on a dev and a test split, and reports rank correlation, AUC and the hard bars found. It serves the nearby sort; the daily gate still uses the hand-written scorecard. |
 | An answer bank for screening questions | OfferOS | Not yet. freehire.me's `/apply-form` endpoint returns the questions before you open the form. |
 | Repost and mass-posting detection as ghost-job signals | career-ops `detect-reposts.mjs`, freehire `reality` | Partial: freehire flags print on its rows; `workday.py` flags reposts as re-apply signals. |
 
@@ -42,6 +42,10 @@ Before this repo was published (2026-10-23), we searched GitHub for other Claude
 - A full-page posting image with a pay check as its positive control (`jd-snapshot.py`).
 - Status-aware dedup with re-apply rules and cooldowns.
 - Lane flags that make an interactive session run the lanes an unattended run could not reach.
+
+- Near-miss postings in a ledger, not in notes, with dedup, watchlists and the funnel reading the ledger (`listings.py`).
+- A home-sector model: sector titles in every lane, employer tags, and a measured screen rate inside and outside the sector (`sector.py`, `runlog.py yield`).
+- A full sweep of postings inside a circle around a home point, with a measured distance tier for each posting, and a fit sort checked against hand scores (`nearby.py`, `nearby_fit.py`).
 
 ## Data sources checked
 

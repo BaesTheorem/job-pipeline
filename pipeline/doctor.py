@@ -82,6 +82,51 @@ def check_paths() -> None:
     say("OK" if data.exists() else "WARN", f"resume data: {data}" + ("" if data.exists() else " (missing)"))
 
 
+def check_optional() -> None:
+    """The optional blocks: sector, pinned boards, the nearby lane."""
+    import json
+    import re
+
+    for key in ("sector.titles", "sector.employers", "sector.not_employers", "sector.jd_signals",
+                "lanes.boards.watch", "lanes.boards.watch_not", "nearby.local_words"):
+        for item in P.get(key, []):
+            try:
+                re.compile(str(item))
+            except re.error as e:
+                say("FAIL", f"{key} entry {item!r} does not compile: {e}")
+    if P.get("sector.employers", []):
+        say("OK", f"home sector: {P.get('sector.name', 'home sector')} "
+                  f"({len(P.get('sector.employers', []))} employer patterns, {len(P.get('sector.titles', []))} titles)")
+    kinds = {"virecruit", "ultipro", "icims", "adp", "paycor", "ukgready", "rmk", "paylocity", "page", "manual"}
+    for name, lane in (("boards.json", "boards.py"), ("oraclehcm-boards.json", "oraclehcm.py"),
+                       ("workday-boards.json", "workday.py pins")):
+        path = P.state_dir() / name
+        if not path.exists():
+            continue
+        try:
+            data = json.loads(path.read_text())
+        except ValueError as e:
+            say("FAIL", f"{path} is not valid JSON: {e}")
+            continue
+        rows = data.get("boards", []) if name == "boards.json" else list(data)
+        bad = [b.get("kind") for b in rows if name == "boards.json" and b.get("kind") not in kinds]
+        say("FAIL" if bad else "OK", f"{lane}: {len(rows)} pinned" + (f", unknown kind {bad}" if bad else ""))
+    states = [str(x) for x in P.get("nearby.states", [])]
+    if states:
+        bad = [x for x in states if not re.fullmatch(r"[a-z]{2}_[a-z_]+", x)]
+        if bad:
+            say("FAIL", f"nearby.states entries must look like co_colorado: {bad}")
+        point = all(os.environ.get(k) or P.dotenv(k) for k in ("HOME_LAT", "HOME_LON"))
+        say("OK" if point else "WARN", "nearby lane: " + (f"states {', '.join(states)}, home point set" if point else
+                                                         "HOME_LAT / HOME_LON not in .env (nearby.py cannot run)"))
+    nb = P.get("paths.nearby_listings", None)
+    if nb and not os.path.isdir(os.path.expanduser(nb)):
+        say("WARN", f"nearby listings folder missing: {nb}")
+    loose = [p for p in P.listings_dir().glob("*.md")] if P.listings_dir().is_dir() else []
+    if loose:
+        say("WARN", f"{len(loose)} loose note(s) in the listings root (run: python3 pipeline/listings.py tidy --dry-run)")
+
+
 def check_tools() -> None:
     py = {"yaml": "FAIL", "curl_cffi": "WARN", "pypdf": "WARN", "playwright": "WARN"}
     for mod, level in py.items():
@@ -99,7 +144,7 @@ def check_live() -> None:
     probes = {
         "freehire": "https://freehire.me/api/v1/jobs/search?q=analyst&limit=1",
         "greenhouse api": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs",
-        "himalayas": "https://himalayas.app/jobs/api?limit=1",
+        "himalayas": "https://himalayas.app/jobs/api/search?q=analyst&country=US&page=1",
         "remotive": "https://remotive.com/api/remote-jobs?limit=1",
         "aggregator dataset": "https://riley-dorrington.github.io/job-board-data/data/chunks/jobs_manifest.json",
     }
@@ -118,6 +163,7 @@ def main() -> int:
     a = ap.parse_args()
     if check_profile():
         check_paths()
+        check_optional()
     check_tools()
     if a.live:
         check_live()

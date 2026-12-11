@@ -65,6 +65,10 @@ Decision (gate 4):
                 score < THRESHOLD (0.65), where score = (Met + 0.5 * Partial) / scored rows
     INCOMPLETE  fewer than MIN_ROWS scored rows (the scorer skimmed)
     UNSCORED    no scorecard section
+    BADYAML     the frontmatter is not valid YAML (usually a quoted value that
+                holds more double quotes). Obsidian then shows the note with NO
+                properties, so it drops out of every Bases view. Reported first,
+                never enforced; fix the line it names.
     NOJD        no archived JD on the note (under MIN_JD_CHARS of posting text). Treated as a FAIL: --enforce declines it,
                 and --restore brings it back once a JD and a passing table exist
     OVERRIDE    the frontmatter has `fit_override: "<reason>"`. The candidate's deliberate
@@ -78,7 +82,9 @@ Usage:
     fit-gate.py --write             stamp fit_score + fit_gate into frontmatter
     fit-gate.py --enforce           --write, and decline FAIL notes: status skipped,
                                     declined true, and a `## Why skipped` section
-                                    that quotes the failing rows
+                                    that quotes the failing rows; the note is then
+                                    retired to the near-miss ledger (listings.py)
+                                    unless its folder holds an artifact
     fit-gate.py --restore           --write, and undo this script's own decline on
                                     notes that now PASS (after a rule or threshold
                                     change). A decline it did not write is left alone.
@@ -100,6 +106,9 @@ import os
 import jobprofile as P
 import re
 import sys
+from pathlib import Path
+
+import listings
 
 ROOT = str(P.listings_dir())
 # Calibrated 2026-10-09 against 30 past applications scored blind (vault note
@@ -126,6 +135,24 @@ INTERMEDIARY = re.compile(
     r"|\(client|unnamed|confidential company",
     re.I,
 )
+
+
+def yaml_error(fm: str) -> str:
+    """'' when the frontmatter parses as YAML, else the parser's short message.
+
+    One note (2026-10-29) had verification_signals: "JD: "Location: ..."";
+    Obsidian read no properties, so the note vanished from the Active view."""
+    try:
+        import yaml
+    except ImportError:
+        return ""
+    try:
+        yaml.safe_load(fm)
+    except yaml.YAMLError as e:
+        mark = getattr(e, "problem_mark", None)
+        line = fm.split("\n")[mark.line] if mark is not None and mark.line < len(fm.split("\n")) else ""
+        return f"frontmatter is not valid YAML at line {mark.line + 1 if mark else '?'}: {line[:90]}"
+    return ""
 
 
 def frontmatter(txt: str) -> tuple[str, int]:
@@ -235,11 +262,12 @@ def judge(rows: list[dict] | None) -> tuple[str, float | None, list[str]]:
     errors = [r["error"] for r in rows if "error" in r]
     good = [r for r in rows if "line" in r]
     scored = [r for r in good if r["kind"] in SCORED]
-    score = sum(WEIGHT[r["verdict"]] for r in scored) / len(scored) if scored else None
     if errors:
-        return "INVALID", score, errors
+        partial = sum(WEIGHT[r["verdict"]] for r in scored) / len(scored) if scored else None
+        return "INVALID", partial, errors
     if len(scored) < MIN_ROWS:
         return "INCOMPLETE", None, [f"only {len(scored)} scored rows (minimum {MIN_ROWS})"]
+    score = sum(WEIGHT[r["verdict"]] for r in scored) / len(scored)
     reasons = [f"knockout: {r['line']}" for r in scored
                if r["kind"] in KNOCKOUT_KINDS and r["verdict"] == "unmet"]
     if score < THRESHOLD:
@@ -314,6 +342,7 @@ def main() -> int:
     a = ap.parse_args()
 
     tally: dict[str, int] = {}
+    retired: list[str] = []
     for p in notes(a.note, a.all):
         txt = open(p, encoding="utf-8").read()
         rows = scorecard_rows(txt)
@@ -327,6 +356,9 @@ def main() -> int:
         if loc and verdict != "INVALID":
             # Gate 1 outranks gate 4: a perfect fit in the wrong city is still a no.
             verdict, reasons = loc[0], loc[1]
+        bad = yaml_error(fm0)
+        if bad:
+            verdict, reasons = "BADYAML", [bad] + reasons
         override = field(frontmatter(txt)[0], "fit_override")
         if override and verdict in ("FAIL", "INVALID", "INCOMPLETE", "UNSCORED", "NOLOC", "RELOC", "CONFLICT", "NOCOMP", "REPOST"):
             reasons = [f"overridden ({verdict}): {override}"] + reasons
@@ -336,7 +368,7 @@ def main() -> int:
         print(f"{verdict:<10} {shown}  {os.path.basename(p)[:-3]}")
         for r in reasons:
             print(f"{'':16}{r[:150]}")
-        if not (a.write or a.enforce or a.restore) or verdict == "OVERRIDE":
+        if not (a.write or a.enforce or a.restore) or verdict in ("OVERRIDE", "BADYAML"):
             continue
         if score is None and verdict not in ("NOLOC", "RELOC", "CONFLICT", "NOCOMP", "REPOST"):
             continue
@@ -347,7 +379,7 @@ def main() -> int:
         txt = f"---\n{fm}\n---\n" + txt[end:]
         if a.enforce and verdict in ("FAIL", "NOJD", "NOLOC", "RELOC", "NOCOMP") and field(fm, "status") not in PROTECTED:
             txt = enforce(p, txt, score, reasons, rows or [])
-            print(f"{'':16}-> declined (status skipped)")
+            retired.append(p)
         if a.restore and verdict == "PASS":
             back = restore(txt)
             if back is not None:
@@ -355,6 +387,15 @@ def main() -> int:
                 print(f"{'':16}-> restored (status candidate)")
         with open(p, "w", encoding="utf-8") as f:
             f.write(txt)
+        if retired and retired[-1] == p:
+            # Near-misses keep no note (2026-10-28). The ledger holds the full
+            # text for dedup; `listings.py restore "<name>"` brings it back.
+            root = listings.P.listings_dir()
+            if listings.has_artifacts(Path(p), root):
+                print(f"{'':16}-> declined (status skipped); kept, its folder holds artifacts")
+            else:
+                listings.retire(Path(p), root)
+                print(f"{'':16}-> declined, note retired to the near-miss ledger")
     print("\n" + "  ".join(f"{k} {v}" for k, v in sorted(tally.items())))
     return 0
 

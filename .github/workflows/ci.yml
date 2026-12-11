@@ -11,6 +11,8 @@ jobs:
       - run: uv run pytest -q
       - name: doctor on the example profile (fresh clone, no personal files)
         run: JOB_PIPELINE_PROFILE=profile.example.yaml uv run python pipeline/doctor.py
+      - name: doctor on a profile from another field (remote only, no metro)
+        run: JOB_PIPELINE_PROFILE=examples/profile.accounting-remote.yaml uv run python pipeline/doctor.py
       - name: no personal files tracked
         run: |
           for f in profile.yaml .env resume/data/resume_data.json resume/data/facts.md; do

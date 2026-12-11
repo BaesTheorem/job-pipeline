@@ -124,6 +124,40 @@ titles:
     - endpoint
     - soc
 
+sector:
+  # Optional. The industry where your experience counts most (see
+  # pipeline/sector.py). Lanes tag employers that match, the pinned-boards lane
+  # pairs with it, and `runlog.py yield` shows your screen rate inside and
+  # outside the sector. Delete the block if no one industry stands out.
+  name: "law firm"
+  tag: "LAW FIRM"
+  # Sector job titles that the generic `titles.keep` words miss. They are
+  # added to the keep list in every lane.
+  titles:
+    - litigation support
+    - "practice (support|technology)"
+    - "legal (technology|tech|it|systems)"
+    - "e-?discovery"
+    - "(technology|it|software|applications?) trainer"
+  # Employer-name patterns (regex fragments, matched anywhere in the name).
+  employers:
+    - "\\bL\\.?L\\.?P\\b"
+    - "\\blaw (firm|group|offices?)\\b"
+    - "\\battorneys?\\b"
+  # Names that match `employers` but are not in the sector.
+  not_employers:
+    - "\\bcpas?\\b"
+    - accounting
+    - architects?
+    - staffing
+  # Words in a JD that mark a sector employer when the name does not.
+  jd_signals:
+    - law firm
+    - attorneys
+    - billable
+    - imanage
+    - netdocuments
+
 knockouts:
   # Structured fields some boards supply. Set what disqualifies you.
   degree_required: true   # drop when the posting says a bachelor's is required
@@ -164,6 +198,10 @@ paths:
   # Older notes that dedup and the watchlists must still see.
   archive:
     - "~/JobSearch/Archive"
+  # Optional second folder for on-site postings near home that you keep with
+  # the gates set aside (pipeline/nearby.py). Dedup reads it; the fit gate and
+  # the tracker do not.
+  # nearby_listings: "~/JobSearch/Nearby Listings"
   # Lane snapshots and seen-files (gitignored). Relative paths are under the repo.
   state: "state"
 
@@ -175,10 +213,38 @@ lanes:
     # Employers on Oracle HCM Cloud: {short name: {host, site, company}}.
     oracle_hcm: {}
     #   oracle-health: {host: eeho.fa.us2.oraclecloud.com, site: CX_45001, company: Oracle Health}
+    # HigherEdJobs category feed ids (the catID in each category's RSS link).
+    higheredjobs_categories: [163, 175]   # IT support; network and system administration
+  nicheboards:
+    # WeWorkRemotely category feeds (the slug in the category's .rss URL).
+    wwr_categories:
+      - remote-devops-sysadmin-jobs
+      - remote-customer-support-jobs
+      - all-other-remote-jobs
   freehire:
     # freehire.me facets. `category` narrows the relevance-ordered search.
     categories: [security, it, support]
     country: US
+
+  boards:
+    # pipeline/boards.py: titles that print in a WATCH section at your pinned
+    # employers even when a gate removed them (regex fragments).
+    watch: []
+    #   - "cyber\\w*"
+    #   - information security
+    watch_not: []
+
+nearby:
+  # pipeline/nearby.py: every posting with a work site inside a circle around
+  # your home point (HOME_LAT / HOME_LON in .env), any title.
+  # ZIP polygon files to read, one per state the circle touches, as
+  # <abbr>_<name> slugs (the file names in OpenDataDE/State-zip-code-GeoJSON).
+  states: [mo_missouri, ks_kansas]
+  # Words in a title that mean "here". Default: the metro city patterns.
+  local_words: []
+  # Kinds of work to leave out of the kept list. "food" removes food and
+  # drink service. Removed rows go to excluded.csv with the cause.
+  exclude: []
 
 notify:
   # Optional command for the scheduled scan's alerts. It gets two arguments:

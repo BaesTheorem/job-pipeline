@@ -39,8 +39,12 @@ import time
 from pathlib import Path
 
 import jobprofile as P
+import listings
+import sector
 
-COUNT_RE = re.compile(r"(\d+)\s+(?:new\s+)?(?:verified\s+)?(survivors?|leads?|declined|title-dropped|unique|rows)\b", re.I)
+# At most 7 digits, not after a digit or "/": a job id in a URL followed by
+# the word "lead" once recorded 1,010,310,792,825 leads for jobspy.
+COUNT_RE = re.compile(r"(?<![\d/])(\d{1,7})\s+(?:new\s+)?(?:verified\s+)?(survivors?|leads?|declined|title-dropped|unique|rows)\b", re.I)
 
 
 def runs_file() -> Path:
@@ -79,6 +83,11 @@ def parse_counts(text: str) -> dict[str, int]:
     """Survivor / lead counts from a lane's summary line. The lanes print
     "N survivors | N leads | ..." in slightly different words."""
     out: dict[str, int] = {}
+    # The summary line is the last line with two or more counts on it. Taking
+    # the max over the whole output let a JD line ("571 leads ...") win.
+    summary = [ln for ln in text.splitlines() if len(COUNT_RE.findall(ln)) >= 2]
+    if summary:
+        text = summary[-1]
     for n, word in COUNT_RE.findall(text):
         key = word.lower().rstrip("s")
         key = "rows" if key == "row" else key
@@ -132,7 +141,51 @@ def tracker_funnel() -> dict[str, collections.Counter]:
             if source.startswith("http"):
                 source = "url"
             funnel[source][st.group(1).lower() if st else "unknown"] += 1
+    # retired near-miss notes still count in the funnel
+    for r in listings.load_ledger():
+        source = (r["source"] or "unknown").lower()
+        funnel["url" if source.startswith("http") else source]["skipped"] += 1
     return funnel
+
+
+SCREEN_KEY = re.compile(r"^(?:phone_screen_\w+|interview\w*|reinterview_\w+):\s*\S", re.M)
+
+
+def employer_funnel() -> dict[str, collections.Counter]:
+    """{<sector name>|"other": Counter} over every job-listing note.
+
+    In the sector = `home_sector: true` in the frontmatter, else
+    sector.in_sector() on `company` (profile `sector`). `screened` counts a note that is interviewing or has an
+    offer now, OR carries `interviewed: true` or a phone-screen/interview
+    field, so a screen that later ended in a rejection still counts.
+    """
+    out: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for root, dirs, files in P.walk_roots():
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        for name in files:
+            if not name.endswith(".md"):
+                continue
+            try:
+                head = (Path(root) / name).read_text(encoding="utf-8", errors="replace")[:5000]
+            except OSError:
+                continue
+            fm = head.split("\n---", 1)[0]
+            if not re.search(r"^type:\s*['\"]?job-listing\b", fm, re.M):
+                continue
+            flag = re.search(r"^home_sector:\s*(true|false)\b", fm, re.M | re.I)
+            co = re.search(r"^company:\s*['\"]?([^'\"\n]+)", fm, re.M)
+            home = (flag.group(1).lower() == "true") if flag else sector.in_sector(co.group(1) if co else "")
+            st = re.search(r"^status:\s*['\"]?([\w-]+)", fm, re.M)
+            status = st.group(1).lower() if st else "unknown"
+            c = out[sector.name() if home else "other"]
+            c["notes"] += 1
+            if status in ("applied", "interviewing", "offer", "rejected", "withdrawn", "closed"):
+                c["applied+"] += 1
+                if (status in ("interviewing", "offer")
+                        or re.search(r"^interviewed:\s*true\b", fm, re.M | re.I)
+                        or SCREEN_KEY.search(fm)):
+                    c["screened"] += 1
+    return out
 
 
 def report(days: int) -> None:
@@ -151,7 +204,8 @@ def report(days: int) -> None:
         c["failed"] += r.get("exit", 0) != 0
         c["secs"] += int(r.get("secs", 0))
         for k in ("rows", "survivor", "lead"):
-            c[k] += r.get("counts", {}).get(k, 0)
+            n = r.get("counts", {}).get(k, 0)
+            c[k] += n if n < 10**7 else 0  # old records hold misparsed job ids
 
     print(f"LANE RUNS, last {days} days ({f})")
     print(f"  {'lane':18}{'runs':>6}{'failed':>8}{'rows':>8}{'surv':>7}{'leads':>7}{'min':>6}")
@@ -167,6 +221,15 @@ def report(days: int) -> None:
     for src, c in sorted(tracker_funnel().items(), key=lambda kv: -sum(kv[1].values())):
         print(f"  {src[:21]:22}{sum(c.values()):>7}{c['skipped']:>9}{sum(c[s] for s in later):>10}"
               f"{c['interviewing'] + c['offer']:>11}{c['offer']:>7}")
+
+    # Is the home sector really the strongest lane? The screen rate answers it.
+    if not sector.configured():
+        return
+    print("\nTRACKER FUNNEL by employer type (home_sector field, else name match)")
+    print(f"  {'employer':22}{'notes':>7}{'applied+':>10}{'screened':>10}{'rate':>7}")
+    for kind, c in sorted(employer_funnel().items()):
+        rate = f"{c['screened'] / c['applied+']:.0%}" if c["applied+"] else "-"
+        print(f"  {kind:22}{c['notes']:>7}{c['applied+']:>10}{c['screened']:>10}{rate:>7}")
 
 
 def main() -> int:

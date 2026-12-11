@@ -45,6 +45,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jobprofile as P
 from comp_floors import comp_floor, onsite_floor  # noqa: E402
+from sector import in_sector, tag  # noqa: E402
 from moreboards import KC_METRO, REMOTE, gate, row  # noqa: E402
 
 BASE = "https://riley-dorrington.github.io/job-board-data/data/chunks/"
@@ -132,9 +133,11 @@ def main() -> None:
     for f in failed:
         print(f"~ COVERAGE GAP: {f}")
     print("\nLEADS -- the posting decides comp (aggregator salary is an estimate)")
-    for r, why in sorted(buckets["lead"], key=lambda x: (x[0]["where"], x[0]["company"])):
-        print(f"  {r['title']} @ {r['company']} | {r['where']} | first seen {r['posted']} | "
-              f"{r['extra']}  {why}")
+    # Home-sector rows first (profile `sector`, see sector.py).
+    for r, why in sorted(buckets["lead"], key=lambda x: (not in_sector(x[0]["company"]),
+                                                          x[0]["where"], x[0]["company"])):
+        print(f"  {r['title']} @ {r['company']}{tag(r['company'])} | {r['where']} | "
+              f"first seen {r['posted']} | {r['extra']}  {why}")
         print(f"    {r['url']}")
 
     if not a.no_save:

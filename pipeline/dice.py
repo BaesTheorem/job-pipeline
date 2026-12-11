@@ -66,7 +66,8 @@ def _session():
     global _SESSION
     if _SESSION is None:
         from curl_cffi import requests as cffi_requests
-        _SESSION = cffi_requests.Session(impersonate="chrome")
+        import certifi
+        _SESSION = cffi_requests.Session(impersonate="chrome", verify=certifi.where())
     return _SESSION
 
 

@@ -29,6 +29,10 @@ cold volume. Workday boards: pin with `pipeline/workday.py --add "<url>" --warm`
 - (example) A paid-fellowship lane on the gate variant in the skill: any
   location, fixed term, floor X if remote and Y if it needs a move.
 
+## Contacts
+
+- Contact research: on request only. (Or: "research contacts for every survivor in the daily scan".)
+
 ## Writing
 
 - Voice for cover letters: direct, plain, specific. No comp in letters.

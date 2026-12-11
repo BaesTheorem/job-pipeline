@@ -1,0 +1,37 @@
+{
+ "_comment": "Copy to state/boards.json and pin your own employers. kind: virecruit | ultipro | icims | adp | paycor | ukgready | rmk | paylocity | page | manual. Find viRecruit REIDs with boards.py --discover <tenant or host>.",
+ "boards": [
+  {
+   "employer": "Example Health System",
+   "kind": "ultipro",
+   "url": "https://recruiting2.ultipro.com/EXA1000EXAMP/JobBoard/00000000-0000-0000-0000-000000000000"
+  },
+  {
+   "employer": "Example Bank",
+   "kind": "icims",
+   "url": "https://careers-examplebank.icims.com"
+  },
+  {
+   "employer": "Example Manufacturing",
+   "kind": "adp",
+   "url": "https://myjobs.adp.com/examplecareers"
+  },
+  {
+   "employer": "Example Law Firm LLP",
+   "kind": "virecruit",
+   "url": "https://examplefirm-careers.viglobalcloud.com/viRecruitSelfApply/RecDefault.aspx?FilterREID=4"
+  },
+  {
+   "employer": "Example Nonprofit",
+   "kind": "page",
+   "url": "https://example.org/careers",
+   "why": "no job list; watch the page text for a change"
+  },
+  {
+   "employer": "Example County",
+   "kind": "manual",
+   "url": "https://example.gov/jobs",
+   "why": "no data path yet"
+  }
+ ]
+}

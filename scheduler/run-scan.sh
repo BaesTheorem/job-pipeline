@@ -13,6 +13,11 @@
 #   JOB_PIPELINE_NOTIFY   optional command: called as  <cmd> "<message>" "<title>"
 #                         (profile.yaml notify.command is used when this is unset)
 
+# The body is one brace group, so bash parses the whole file before it runs a
+# line. Bash reads a script from disk as it executes: an edit to this file
+# during a scan once made the run resume mid-line when claude returned (syntax
+# error, exit 2, and the steps after the scan did not run).
+{
 set -u
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 LOG_DIR="${JOB_PIPELINE_LOGS:-$HOME/.job-pipeline/logs}"
@@ -86,5 +91,11 @@ for LANE in GMAIL LINKEDIN; do
     esac
 done
 
+# Backstop for the folder rule: retire near-miss notes to the ledger and fold
+# loose notes into folders. Notes touched in the last 30 minutes are left
+# alone, in case a session still writes them.
+python3 "$REPO/pipeline/listings.py" tidy --min-age 30 >> "$LOG_DIR/job-scan-tidy.log" 2>&1
+
 for f in "$LOG_DIR"/job-scan-"$TIMESTAMP"-a*; do [ -s "$f" ] || rm -f "$f"; done
 exit 0
+}

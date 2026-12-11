@@ -52,6 +52,7 @@ import urllib.parse
 import urllib.request
 
 import jobprofile as P
+import listings
 from comp_floors import comp_floor, onsite_floor
 from note_link import active_notes
 from note_link import match as note_match
@@ -433,6 +434,16 @@ def discover_vault() -> dict:
                 b["facets"], b["search"] = {}, ""
                 b["why"] = "auto: %s" % name[:-3]
                 found.setdefault("%s/%s" % (b["tenant"], b["site"]), b)
+    # retired near-miss notes keep their tenants polled
+    for r in listings.load_ledger():
+        for m in WORKDAY_HOST.finditer(r["text"]):
+            try:
+                b = parse_board_url(m.group(0))
+            except ValueError:
+                continue
+            b["facets"], b["search"] = {}, ""
+            b["why"] = "auto: %s" % r["name"]
+            found.setdefault("%s/%s" % (b["tenant"], b["site"]), b)
     return found
 
 
@@ -572,6 +583,7 @@ def main() -> None:
 
     cutoff = (dt.date.today() - dt.timedelta(days=args.days)) if args.days else None
     survivors, leads, declines = [], [], []
+    detail_failed: list[tuple[str, str]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as ex:
         futs = {ex.submit(detail, boards[k], j["path"]): (k, jid, j)
                 for k, jid, j in targets}
@@ -580,8 +592,9 @@ def main() -> None:
             try:
                 d = fut.result()
             except Exception as e:  # noqa: BLE001 -- a dead detail page is not fatal
-                declines.append((key, jid, j, "detail fetch failed: %s"
+                declines.append((key, jid, j, "detail fetch failed: %s (retried next run)"
                                  % type(e).__name__, None))
+                detail_failed.append((key, jid))
                 continue
             row = (key, jid, j, d)
             if cutoff and d["start"]:
@@ -657,6 +670,11 @@ def main() -> None:
         for key, title in warm_offlane:
             print("  [%s] %s" % (key, title))
 
+    # A req whose detail page failed stays out of the snapshot, so the next run
+    # gates it as new. Before this, a network outage marked 11 reqs as seen
+    # without a read, and the lane never showed them again (2026-10-31).
+    for key, jid in detail_failed:
+        snap.get(key, {}).pop(jid, None)
     save(SNAPSHOT, merge_snapshot(prev, snap))
     print("\nsnapshot written: %s" % SNAPSHOT)
 

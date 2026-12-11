@@ -11,7 +11,7 @@ Put the listings folder in an Obsidian vault and copy `templates/Job Listings.ba
 - **Re-apply watchlist**: notes with `reapply: true`
 - **All**
 
-The filter matches on `type == "job-listing"`, not on a folder. Notes in subfolders (one folder per qualifying role) and in an archive folder still show.
+The filter matches on `type == "job-listing"`, not on a folder. Each listing has its own folder, and notes in an archive folder still show. Near-misses are not notes: they are rows in `state/near-miss-ledger.jsonl`, so the views hold candidates and applications only. `python3 pipeline/listings.py stats` counts the ledger, and `listings.py restore "<name>"` turns a row back into a note.
 
 Tick the **Applied** checkbox in the table to set `applied: true` on the note.
 

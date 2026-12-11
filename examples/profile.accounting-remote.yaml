@@ -1,0 +1,104 @@
+# A second worked profile, from a different field, to show that nothing in the
+# pipeline assumes IT work or a home metro. A staff accountant who takes
+# remote US work only, with experience in nonprofit organizations.
+# CI runs doctor.py and the lane imports under this file.
+
+candidate:
+  name: "Sam Example"
+  capabilities: "profile/capabilities.md"
+
+comp:
+  remote_floor: 62000
+  onsite_floor: 70000      # not used without a metro, but the key is required
+
+location: {}               # no metro: every lane skips its local pass
+
+titles:
+  keep:
+    - accountant
+    - accounting
+    - bookkeeper
+    - "accounts (payable|receivable)"
+    - "a[pr] specialist"
+    - payroll
+    - "grant(s)? (accountant|analyst|manager)"
+    - financial analyst
+    - controller
+  drop:
+    - senior
+    - "sr\\.?"
+    - director
+    - vp
+    - chief
+    - tax
+    - "pre-?sales"
+    - sales
+    - intern
+  off_lane:
+    - "\\baccount (executive|manager)\\b"
+  strong:
+    - accounting
+    - gaap
+    - nonprofit
+    - fund accounting
+
+sector:
+  name: "nonprofit"
+  tag: "NONPROFIT"
+  titles:
+    - grants? accountant
+    - fund accountant
+  employers:
+    - foundation
+    - "\\bnonprofit\\b"
+    - "\\bassociation\\b"
+    - "united way"
+  not_employers:
+    - staffing
+  jd_signals:
+    - "501\\(c\\)\\(3\\)"
+    - fund accounting
+    - grant reporting
+    - form 990
+
+knockouts:
+  degree_required: false
+  max_years: 6
+  clearance: true
+
+fit:
+  threshold: 0.65
+
+angles:
+  titles:
+    - staff accountant
+    - grants accountant
+    - accounts payable specialist
+    - bookkeeper
+    - payroll specialist
+  phrases:
+    - month-end close
+    - bank reconciliations
+    - fund accounting
+    - grant reporting
+
+paths:
+  listings: "~/JobSearch/Job Listings"
+  archive: []
+  state: "state"
+
+lanes:
+  moreboards:
+    jibe: {}
+    oracle_hcm: {}
+    higheredjobs_categories: [3]
+  nicheboards:
+    wwr_categories:
+      - remote-management-and-finance-jobs
+      - all-other-remote-jobs
+  freehire:
+    categories: [finance]
+    country: US
+
+notify:
+  command: ""
